@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Performance Analytics and Insights</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js CDN for interactive data visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-badge">EDA</div>
+        <div>
+          <h2 class="brand-title">Student Analytics</h2>
+          <p class="brand-subtitle">Python &amp; Pandas Dashboard</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Dashboard Sections">
+        <button class="nav-link active" data-target="overview-section">
+          <span class="nav-icon">&#9632;</span>
+          <span>Dashboard Overview</span>
+        </button>
+        <button class="nav-link" data-target="analysis-section">
+          <span class="nav-icon">&#9650;</span>
+          <span>Performance Analysis</span>
+        </button>
+        <button class="nav-link" data-target="cleaning-section">
+          <span class="nav-icon">&#10003;</span>
+          <span>Data Cleaning &amp; Prep</span>
+        </button>
+        <button class="nav-link" data-target="records-section">
+          <span class="nav-icon">&#9776;</span>
+          <span>Student Records</span>
+        </button>
+        <button class="nav-link" data-target="insights-section">
+          <span class="nav-icon">&#9733;</span>
+          <span>Insights &amp; Findings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="project-meta">
+          <p><strong>Dataset Source:</strong></p>
+          <p id="dataset-source-label">Demo Sample (15 rows)</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Overlay -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Sidebar">
+            &#9776;
+          </button>
+          <div>
+            <h1 class="page-title">Student Performance Analytics and Insights</h1>
+            <p class="page-subtitle">Exploratory Data Analysis &bull; Interactive Web Dashboard</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <!-- CSV Upload Control -->
+          <label for="csv-upload-input" class="btn btn-primary" title="Upload student_performance_nulls_duplicates_1500.csv or Student_Performance_Cleaned.csv">
+            &#8679; Upload CSV
+          </label>
+          <input type="file" id="csv-upload-input" accept=".csv" hidden />
+
+          <!-- Download Cleaned/Filtered CSV -->
+          <button class="btn btn-outline" id="download-csv-btn" title="Download current cleaned/filtered table as CSV">
+            &#8681; Export CSV
+          </button>
+
+          <!-- Light/Dark Mode Toggle -->
+          <button class="btn btn-outline" id="theme-toggle-btn" aria-label="Toggle Light and Dark Theme">
+            <span id="theme-icon">&#9790;</span>
+            <span id="theme-text">Dark Mode</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dataset Status Banner (clearly distinguishes Sample vs Uploaded CSV) -->
+      <div class="status-banner sample-mode" id="dataset-banner">
+        <div class="banner-content">
+          <span class="status-pill" id="dataset-badge">DEMO SAMPLE DATA</span>
+          <span id="dataset-banner-text">
+            Showing 15 demonstration rows matching your notebook schema. Click <strong>Upload CSV</strong> and select <code>student_performance_nulls_duplicates_1500.csv</code> (or <code>Student_Performance_Cleaned.csv</code>) to view your full 1,485-record EDA results.
+          </span>
+        </div>
+      </div>
+
+      <!-- Global Interactive Filter Bar -->
+      <section class="filter-bar card" aria-label="Global Dataset Filters">
+        <div class="filter-group">
+          <label for="global-search">Search Student</label>
+          <input type="text" id="global-search" placeholder="Search ID, Dept, Gender..." />
+        </div>
+
+        <div class="filter-group">
+          <label for="department-filter">Department</label>
+          <select id="department-filter">
+            <option value="ALL">All Departments</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="status-filter">Result Status</label>
+          <select id="status-filter">
+            <option value="ALL">All (Pass &amp; Fail)</option>
+            <option value="Pass">Pass Only</option>
+            <option value="Fail">Fail Only</option>
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <button class="btn btn-secondary" id="reset-filters-btn">Reset Filters</button>
+        </div>
+      </section>
+
+      <!-- Main Dashboard Content -->
+      <main class="content-area">
+        <!-- SECTION A: DASHBOARD OVERVIEW -->
+        <section id="overview-section" class="dashboard-section active">
+          <div class="section-header">
+            <h2>A. Dashboard Overview</h2>
+            <p>Key academic metrics dynamically calculated from the active filtered dataset.</p>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="kpi-card card">
+              <span class="kpi-label">Total Students</span>
+              <strong class="kpi-value" id="kpi-total-students">0</strong>
+              <span class="kpi-note" id="kpi-total-note">Cleaned unique records</span>
+            </article>
+
+            <article class="kpi-card card">
+              <span class="kpi-label">Avg Final Exam Score</span>
+              <strong class="kpi-value" id="kpi-avg-final">0.00</strong>
+              <span class="kpi-note">Out of 100 marks</span>
+            </article>
+
+            <article class="kpi-card card">
+              <span class="kpi-label">Avg Attendance</span>
+              <strong class="kpi-value" id="kpi-avg-attendance">0.00%</strong>
+              <span class="kpi-note">Class presence rate</span>
+            </article>
+
+            <article class="kpi-card card">
+              <span class="kpi-label">Avg Study Hours / Week</span>
+              <strong class="kpi-value" id="kpi-avg-study">0.00 hrs</strong>
+              <span class="kpi-note">Self-reported weekly study</span>
+            </article>
+
+            <article class="kpi-card card accent-pass">
+              <span class="kpi-label">Pass Percentage</span>
+              <strong class="kpi-value" id="kpi-pass-pct">0.00%</strong>
+              <span class="kpi-note" id="kpi-pass-count">0 students passed</span>
+            </article>
+
+            <article class="kpi-card card accent-fail">
+              <span class="kpi-label">Fail Percentage</span>
+              <strong class="kpi-value" id="kpi-fail-pct">0.00%</strong>
+              <span class="kpi-note" id="kpi-fail-count">0 students failed</span>
+            </article>
+          </div>
+        </section>
+
+        <!-- SECTION B: STUDENT PERFORMANCE ANALYSIS -->
+        <section id="analysis-section" class="dashboard-section">
+          <div class="section-header">
+            <h2>B. Student Performance Analysis</h2>
+            <p>Interactive visualizations replicating and extending your Matplotlib &amp; Seaborn EDA plots.</p>
+          </div>
+
+          <div class="charts-grid">
+            <!-- Chart 1: Distribution of Final Exam Scores -->
+            <div class="chart-card card">
+              <div class="chart-header">
+                <h3>Distribution of Final Exam Scores</h3>
+                <span class="chart-tag">Histogram (10 Bins)</span>
+              </div>
+              <div class="canvas-wrapper">
+                <canvas id="scoreDistChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 2: Pass vs Fail Student Count -->
+            <div class="chart-card card">
+              <div class="chart-header">
+                <h3>Pass vs Fail Student Count</h3>
+                <span class="chart-tag">Result_Status</span>
+              </div>
+              <div class="canvas-wrapper">
+                <canvas id="passFailChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 3: Average Final Exam Score by Department -->
+            <div class="chart-card card">
+              <div class="chart-header">
+                <h3>Average Final Exam Score by Department</h3>
+                <span class="chart-tag">Group Mean</span>
+              </div>
+              <div class="canvas-wrapper">
+                <canvas id="deptAvgChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 4: Subject-wise Performance -->
+            <div class="chart-card card">
+              <div class="chart-header">
+                <h3>Subject-Wise Average Performance</h3>
+                <span class="chart-tag">Math &bull; Programming &bull; Comm.</span>
+              </div>
+              <div class="canvas-wrapper">
+                <canvas id="subjectAvgChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 5: Study Hours vs Final Exam Scores -->
+            <div class="chart-card card">
+              <div class="chart-header">
+                <h3>Study Hours vs Final Exam Scores</h3>
+                <span class="chart-tag">Scatter Plot (Pass vs Fail)</span>
+              </div>
+              <div class="canvas-wrapper">
+                <canvas id="studyScatterChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 6: Attendance vs Final Exam Performance -->
+            <div class="chart-card card">
+              <div class="chart-header">
+                <h3>Attendance vs Final Exam Performance</h3>
+                <span class="chart-tag">Attendance Brackets</span>
+              </div>
+              <div class="canvas-wrapper">
+                <canvas id="attendanceChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION C: DATA CLEANING AND PREPROCESSING -->
+        <section id="cleaning-section" class="dashboard-section">
+          <div class="section-header">
+            <h2>C. Data Cleaning and Preprocessing</h2>
+            <p>Exact preprocessing pipeline executed in your Jupyter Notebook (with honest missing-value reporting).</p>
+          </div>
+
+          <div class="cleaning-summary-grid">
+            <div class="card mini-stat">
+              <span class="mini-label">Raw Input Rows</span>
+              <strong class="mini-val" id="prep-raw-rows">1,500</strong>
+              <span class="mini-sub">17 columns inspected</span>
+            </div>
+            <div class="card mini-stat">
+              <span class="mini-label">Duplicate Rows Removed</span>
+              <strong class="mini-val text-warning" id="prep-duplicates">15</strong>
+              <span class="mini-sub">df.drop_duplicates()</span>
+            </div>
+            <div class="card mini-stat">
+              <span class="mini-label">Cleaned Dataset Rows</span>
+              <strong class="mini-val text-success" id="prep-clean-rows">1,485</strong>
+              <span class="mini-sub">Student_Performance_Cleaned.csv</span>
+            </div>
+            <div class="card mini-stat">
+              <span class="mini-label">Remaining Missing Cells</span>
+              <strong class="mini-val text-info" id="prep-missing-cells">765</strong>
+              <span class="mini-sub">Retained (Not imputed/dropped)</span>
+            </div>
+          </div>
+
+          <div class="pipeline-grid">
+            <div class="card pipeline-card">
+              <h3>Notebook Preprocessing Checklist</h3>
+              <ul class="pipeline-steps">
+                <li>
+                  <span class="step-badge done">1. Inspection</span>
+                  <div>
+                    <strong>Shape &amp; Schema Verified:</strong> Checked <code>df.head()</code>, <code>df.tail()</code>, <code>df.info()</code>, and corrected column references to <code>Final_Exam_Score</code> and <code>Result_Status</code>.
+                  </div>
+                </li>
+                <li>
+                  <span class="step-badge done">2. Duplicates</span>
+                  <div>
+                    <strong>Exact Duplicates Removed:</strong> Detected <span id="step-dup-count">15</span> duplicate rows via <code>df.duplicated().sum()</code> and removed them using <code>df.drop_duplicates()</code>.
+                  </div>
+                </li>
+                <li>
+                  <span class="step-badge done">3. Text Cleanup</span>
+                  <div>
+                    <strong>Whitespace Stripping:</strong> Applied <code>str.strip()</code> to all column names and string/object columns (<code>Student_ID</code>, <code>Gender</code>, <code>Department</code>, etc.).
+                  </div>
+                </li>
+                <li>
+                  <span class="step-badge done">4. Type Conversion</span>
+                  <div>
+                    <strong>Numeric Coercion:</strong> Converted 10 numeric fields using <code>pd.to_numeric(df[col], errors="coerce")</code> to ensure <code>float64</code> consistency.
+                  </div>
+                </li>
+                <li>
+                  <span class="step-badge done">5. Range Validation</span>
+                  <div>
+                    <strong>Invalid Value Audit:</strong> Checked scores/attendance in <code>[0, 100]</code>, <code>Age &gt; 0</code>, <code>Study_Hours_Per_Week</code> in <code>[0, 168]</code>, <code>Sleep_Hours_Per_Day</code> in <code>[0, 24]</code>, and <code>Assignments_Completed &gt;= 0</code>. Zero out-of-bounds numeric entries exist; only <code>NaN</code> entries fail range checks.
+                  </div>
+                </li>
+                <li>
+                  <span class="step-badge note">6. Missing Values</span>
+                  <div>
+                    <strong>Transparent Null Handling:</strong> Your notebook audits missing values with <code>df.isnull().sum()</code> (<span id="step-null-count">765</span> nulls after deduplication: 51 nulls across 15 columns, 0 nulls in <code>Student_ID</code> &amp; <code>Result_Status</code>) and <strong>preserves them without imputation or row deletion</strong>.
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Column-wise Missing Value Table -->
+            <div class="card pipeline-card">
+              <h3>Column-Wise Missing Value &amp; Range Audit</h3>
+              <div class="table-responsive compact-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Column Name</th>
+                      <th>Data Type</th>
+                      <th>Missing (NaN)</th>
+                      <th>Valid Range Check</th>
+                    </tr>
+                  </thead>
+                  <tbody id="missing-audit-tbody">
+                    <!-- Populated dynamically by script.js -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION D: STUDENT RECORDS -->
+        <section id="records-section" class="dashboard-section">
+          <div class="section-header">
+            <h2>D. Student Records</h2>
+            <p>Searchable, filterable, and sortable student dataset table. Click any column header to sort.</p>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-toolbar">
+              <div class="table-info">
+                Showing <strong id="showing-range">0 - 0</strong> of <strong id="total-filtered-records">0</strong> students
+              </div>
+              <div class="page-size-control">
+                <label for="rows-per-page">Rows per page:</label>
+                <select id="rows-per-page">
+                  <option value="10" selected>10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table id="students-table">
+                <thead>
+                  <tr>
+                    <th data-sort="Student_ID">Student ID <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Gender">Gender <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Age">Age <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Department">Department <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Attendance_Percentage">Attendance % <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Study_Hours_Per_Week">Study Hrs/Wk <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Previous_GPA">Prev GPA <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Math_Score">Math <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Programming_Score">Programming <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Communication_Score">Comm. <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Final_Exam_Score">Final Score <span class="sort-arrow">&#8597;</span></th>
+                    <th data-sort="Result_Status">Result <span class="sort-arrow">&#8597;</span></th>
+                  </tr>
+                </thead>
+                <tbody id="students-tbody">
+                  <!-- Populated dynamically by script.js -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <button class="btn btn-outline btn-sm" id="prev-page-btn">&larr; Previous</button>
+              <span id="page-indicator">Page 1 of 1</span>
+              <button class="btn btn-outline btn-sm" id="next-page-btn">Next &rarr;</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION E: INSIGHTS AND FINDINGS -->
+        <section id="insights-section" class="dashboard-section">
+          <div class="section-header">
+            <h2>E. Insights and Findings</h2>
+            <p>Data-driven statistical findings computed directly from the active dataset.</p>
+          </div>
+
+          <div class="insights-grid" id="insights-container">
+            <!-- Populated dynamically from real dataset calculations -->
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
